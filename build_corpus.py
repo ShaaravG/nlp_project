@@ -1,3 +1,5 @@
+# run this to build the corpus (corpus.jsonl)
+
 from datasets import load_from_disk
 from tqdm import tqdm
 import json

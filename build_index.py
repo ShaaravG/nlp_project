@@ -1,3 +1,5 @@
+# run this to build the bm25 index
+
 import json
 import bm25s
 
