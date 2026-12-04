@@ -1,7 +1,9 @@
 from mistralai.client import Mistral
 import os
 from pathlib import Path
+from dotenv import load_dotenv
 
+load_dotenv()
 
 
 # Initialize the Mistral client

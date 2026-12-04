@@ -2,6 +2,19 @@ from retriever import retrieve_documents
 import os
 from mistralai.client import Mistral
 from pathlib import Path
+from dotenv import load_dotenv
+
+load_dotenv()
+
+def save_response_as_markdown(question: str, api_response: str) -> Path:
+    MARKDOWN_FILE = "./outputs/baseline2.md"
+    path = Path(MARKDOWN_FILE)
+    content = f"# Question\n\n{question}\n\n## Answer\n\n{api_response}\n"
+    path.write_text(content, encoding="utf-8")
+    return path
+
+
+
 
 def build_context(documents):
     tempstring = ""
@@ -10,12 +23,6 @@ def build_context(documents):
 
     return tempstring
 
-def save_response_as_markdown(question: str, api_response: str) -> Path:
-    MARKDOWN_FILE = "./outputs/baseline2.md"
-    path = Path(MARKDOWN_FILE)
-    content = f"# Question\n\n{question}\n\n## Answer\n\n{api_response}\n"
-    path.write_text(content, encoding="utf-8")
-    return path
 
 
 def baseline2(query):
@@ -36,7 +43,7 @@ def baseline2(query):
     """
 
 
-    client = Mistral(api_key=os.environ["MISTRAL_API_KEY"])
+    client = Mistral(api_key=os.getenv("MISTRAL_API_KEY"))
 
     response = client.chat.complete(
         model="mistral-small-latest",
