@@ -5,26 +5,22 @@ from pathlib import Path
 import json
 from pydantic import BaseModel
 from dotenv import load_dotenv
-from typing import Literal
 
 load_dotenv()
 
 class Decomposition(BaseModel):
     sub_questions: list[str]
     retrieval_query: str
-    retrieval_method: Literal["sparse", "dense"]
+
+class IntermediateHop(BaseModel):
+    answer: str
+    retrieval_query: str
+
 
 def save_response_as_markdown(question: str, api_response: str) -> Path:
-    MARKDOWN_FILE = "./outputs/baseline3.md"
+    MARKDOWN_FILE = "./outputs/mainmethod.md"
     path = Path(MARKDOWN_FILE)
-    content = f"# Question
-
-{question}
-
-## Answer
-
-{api_response}
-"
+    content = f"# Question\n\n{question}\n\n## Answer\n\n{api_response}\n"
     path.write_text(content, encoding="utf-8")
     return path
 
@@ -34,25 +30,21 @@ def save_response_as_markdown(question: str, api_response: str) -> Path:
 def build_context(documents):
     tempstring = ""
     for i, doc in enumerate(documents):
-        tempstring += f"Document {i+1} 
-" + f"Title: {doc["title"]} 
-" + f"Text: {doc["text"]} 
-
-"
+        tempstring += f"Document {i+1} \n" + f"Title: {doc["title"]} \n" + f"Text: {doc["text"]} \n\n"
 
     return tempstring
 
 
 def least_to_most(query):
     prompt = f"""
-        You are a question decomposition system for multi-hop
-        question answering.
-    
+        You are a question decomposition and query rewriting system
+        for multi-hop question answering.
+
         Break down the given question into a sequence of simpler
         sub-questions that can be answered individually and
         sequentially.
-    
-        Instructions:
+
+        Decomposition instructions:
         - Do not answer any of the questions.
         - Generate the minimum number of sub-questions necessary.
         - Order sub-questions so that dependencies are resolved first.
@@ -60,26 +52,40 @@ def least_to_most(query):
         [ANSWER_1], [ANSWER_2], etc. as placeholders.
         - If the original question does not require decomposition,
         return it as a single sub-question.
-        - Return the ordered sub-questions in the sub_questions field of the provided schema.
-        - Do not include explanations or Markdown formatting.
-    
+        - Return the ordered sub-questions in the sub_questions field.
+
+        Query rewriting instructions:
+        - Rewrite only the first sub-question into a search query
+        optimised for BM25 retrieval.
+        - Retain important keywords, named entities, titles and constraints.
+        - Remove unnecessary conversational wording.
+        - Preserve the original meaning of the sub-question.
+        - Do not introduce unsupported facts or assumptions.
+        - Store the rewritten query in the retrieval_query field.
+        - Do not rewrite subsequent sub-questions yet.
+
+        Do not include explanations or Markdown formatting.
+
         Example:
-    
+
         Question:
         Which university did the author of The Hobbit attend?
-    
+
         Output:
-        [
-            "Who is the author of The Hobbit?",
-            "Which university did [ANSWER_1] attend?"
-        ]
-    
+        {{
+            "sub_questions": [
+                "Who is the author of The Hobbit?",
+                "Which university did [ANSWER_1] attend?"
+            ],
+            "retrieval_query": "The Hobbit novel author"
+        }}
+
         Question:
         {query}
-    
+
         Output:
     """
-    
+        
     client = Mistral(api_key=os.getenv("MISTRAL_API_KEY"))
     
     response = client.chat.parse(
@@ -93,7 +99,74 @@ def least_to_most(query):
         response_format=Decomposition
     )
 
-    return response.choices[0].message.parsed.sub_questions
+    return response.choices[0].message.parsed
+
+
+def answer_and_rewrite(question, context, next_question, history):
+
+    prompt = f"""
+        You are a question answering and query rewriting system
+        for multi-hop question answering.
+
+        Your task is to answer the current sub-question using the
+        retrieved documents and generate an optimised retrieval
+        query for the next sub-question.
+
+        Answering instructions:
+        - Answer the current sub-question using the provided documents
+        and previous question-answer history.
+        - Give a concise and factual answer.
+        - Do not introduce unsupported information.
+        - If the answer cannot be determined, return "Unknown".
+
+        Query rewriting instructions:
+        - Rewrite the next sub-question into a search query
+        optimised for BM25 retrieval.
+        - Resolve answer placeholders using the current answer
+        and previous question-answer history.
+        - Incorporate relevant information obtained from the
+        retrieved documents where useful.
+        - Retain important keywords, named entities, titles
+        and constraints.
+        - Remove unnecessary conversational wording.
+        - Preserve the meaning of the next sub-question.
+        - Do not introduce unsupported facts or assumptions.
+
+        Return the answer in the answer field and the rewritten
+        query in the retrieval_query field.
+
+        Do not include explanations or Markdown formatting.
+
+        Previous question-answer history:
+        {history}
+
+        Retrieved documents:
+        {context}
+
+        Current sub-question:
+        {question}
+
+        Next sub-question:
+        {next_question}
+
+        Output:
+    """
+
+    client = Mistral(api_key=os.getenv("MISTRAL_API_KEY"))
+    
+    response = client.chat.parse(
+        model="mistral-small-latest",
+        messages=[
+            {
+                "role": "user",
+                "content": prompt
+            }
+        ],
+        response_format=IntermediateHop
+    )
+
+    return response.choices[0].message.parsed
+
 
 def answer_question(question, context):
     prompt = f"""
@@ -128,12 +201,10 @@ def final_api_call(query, documents_dict, context):
 
     for key, value in documents_dict.items():
         context += f"""
-            
-
+            \n
             Question: {value["question"]}
             Answer: {value["answer"]}
-            
-
+            \n
         """
 
     
@@ -142,24 +213,36 @@ def final_api_call(query, documents_dict, context):
     return ans
 
 
-def baseline3(query):
+def main_method(query):
     # this is now a list, since the ai returns valid json 
     least_to_most_decomposition = least_to_most(query)
+    retrieval_query = least_to_most_decomposition.retrieval_query
+    sub_qs = least_to_most_decomposition.sub_questions
 
     documents_dict = {}
     context_docs = ""
-    for i, question in enumerate(least_to_most_decomposition):
+    for i, question in enumerate(sub_qs):
         for key, value in documents_dict.items():
             ans = value["answer"]
             question = question.replace(f"[ANSWER_{key}]", ans)
-        docs = retrieve_documents(question, k=5)
+
+        print(f"Hop: {i+1}")
+        print(f"Sub-question: {question}")
+        print(f"Rewritten query: {retrieval_query}")
+        
+        docs = retrieve_documents(retrieval_query, k=5)
         context = build_context(docs)
         context_docs += context
-        answer = answer_question(question, context)
+
+        if i < len(sub_qs)-1:
+            intermediate_answer = answer_and_rewrite(question, context, sub_qs[i+1], documents_dict)
+            answer = intermediate_answer.answer
+            retrieval_query = intermediate_answer.retrieval_query
+        else:
+            answer = answer_question(question, context)
         
         documents_dict[i+1] = {
             "question": question, 
-            "context": context, 
             "answer": answer
         }
 
@@ -172,5 +255,5 @@ def baseline3(query):
 
 ###
 query = "Which network aired the television series whose third-season finale was titled 'Human Error'?"
-baseline3_response = baseline3(query)
-save_response_as_markdown(query, baseline3_response)
+mainmethod_response = main_method(query)
+save_response_as_markdown(query, mainmethod_response)
