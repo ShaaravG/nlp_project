@@ -1,5 +1,6 @@
 import json
 import os
+import hashlib
 from pathlib import Path
 
 import numpy as np
@@ -11,9 +12,11 @@ load_dotenv()
 #load stuff
 
 documents = []
+corpus_hash = hashlib.sha256()
 
-with open("./data/corpus.jsonl", "r", encoding="utf-8") as f:
+with open("./data/corpus.jsonl", "rb") as f:
     for line in f:
+        corpus_hash.update(line)
         documents.append(json.loads(line))
 
 if not documents:
@@ -25,19 +28,55 @@ embedding_model = SentenceTransformer(
     "sentence-transformers/all-MiniLM-L6-v2"
 )
 
-document_texts = [
-    doc["title"] + " " + doc["text"]
-    for doc in documents
-]
+def load_or_build_embeddings(model, documents, corpus_sha256,
+                             cache_path=Path("./data/document_embeddings.npy")):
+    metadata_path = cache_path.with_suffix(".meta.json")
+    model_hash = hashlib.sha256()
+    for name, tensor in model.state_dict().items():
+        model_hash.update(name.encode("utf-8"))
+        model_hash.update(tensor.detach().cpu().contiguous().numpy().tobytes())
+    expected_metadata = {
+        "corpus_sha256": corpus_sha256,
+        "model": "sentence-transformers/all-MiniLM-L6-v2",
+        "model_sha256": model_hash.hexdigest(),
+        "normalize_embeddings": True,
+        "input_format": "title + space + text",
+    }
+    expected_shape = (len(documents), model.get_sentence_embedding_dimension())
+    embeddings = None
+    try:
+        metadata = json.loads(metadata_path.read_text(encoding="utf-8"))
+        if metadata != expected_metadata:
+            raise ValueError("Corpus or embedding settings changed")
+        embeddings = np.load(cache_path, mmap_mode="r", allow_pickle=False)
+        if embeddings.shape != expected_shape or embeddings.dtype != np.float32:
+            raise ValueError("Embedding cache has the wrong shape or dtype")
+        print(f"Loaded cached document embeddings: {cache_path}")
+        return embeddings
+    except (OSError, ValueError, EOFError) as error:
+        if isinstance(embeddings, np.memmap):
+            embeddings._mmap.close()
+        print(f"Building document embeddings (cache unavailable: {error})")
 
-document_embeddings = embedding_model.encode_document(
-    document_texts,
-    batch_size=32,
-    show_progress_bar=True,
-    convert_to_numpy=True,
-    normalize_embeddings=True,
-)
+    document_texts = [doc["title"] + " " + doc["text"] for doc in documents]
+    embeddings = model.encode_document(
+        document_texts,
+        batch_size=32,
+        show_progress_bar=True,
+        convert_to_numpy=True,
+        normalize_embeddings=True,
+    )
+    temporary_path = cache_path.with_suffix(".tmp")
+    with temporary_path.open("wb") as f:
+        np.save(f, embeddings)
+    temporary_path.replace(cache_path)
+    temporary_metadata_path = metadata_path.with_suffix(".tmp")
+    temporary_metadata_path.write_text(json.dumps(expected_metadata, indent=2), encoding="utf-8")
+    temporary_metadata_path.replace(metadata_path)
+    return embeddings
 
+
+document_embeddings = load_or_build_embeddings(embedding_model, documents, corpus_hash.hexdigest())
 
 def retrieve_documents(query, k):
     if k < 1:

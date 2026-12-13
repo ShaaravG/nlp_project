@@ -1,0 +1,94 @@
+{
+  "metadata": {
+    "dataset": "C:\\data\\hotpotqa",
+    "fingerprint": "d430d34fd6077fe9",
+    "split": "train",
+    "question_ids": [
+      "5a7a06935542990198eaf050",
+      "5a879ab05542996e4f30887e",
+      "5a8d7341554299441c6b9fe5",
+      "5a82171f5542990a1d231f4a",
+      "5a84dd955542997b5ce3ff79"
+    ],
+    "sources": {
+      "baseline1.py": "2c98ddfd1eec0b05b274fb608f64af5efed524c9a4cfc3d0b0bd19424467aa4f",
+      "baseline2.py": "b4e252e560e34287d5c2153bc80165fab297a08511606a00df964e01a3adccf6",
+      "baseline3.py": "ead6dfb27db7d1beabc7d7cda9e24cb8465c37ca69706b5f5e09a3427157c6c7",
+      "baseline4.py": "bbaa702424d730256ac98d88c930c4a23739b59349314cebef7b8177fd71a222",
+      "retriever.py": "4ef784a14828325b4dafcc28849df8ef7ded91dd684e1f20050252b6cbe0c14f"
+    },
+    "retrieval_files": {
+      "data\\corpus.jsonl": [
+        537806845,
+        1796694556069670900
+      ],
+      "data\\bm25_index\\data.csc.index.npy": [
+        89033116,
+        1796694651166528600
+      ],
+      "data\\bm25_index\\indices.csc.index.npy": [
+        89033116,
+        1796694651317473100
+      ],
+      "data\\bm25_index\\indptr.csc.index.npy": [
+        4714920,
+        1796694651322830500
+      ],
+      "data\\bm25_index\\params.index.json": [
+        236,
+        1796694651603435800
+      ],
+      "data\\bm25_index\\vocab.index.json": [
+        11655927,
+        1796694651597211500
+      ]
+    }
+  },
+  "results": [
+    {
+      "id": "5a7a06935542990198eaf050",
+      "question": "Which magazine was started first Arthur's Magazine or First for Women?",
+      "reference_answer": "Arthur's Magazine",
+      "baseline1_answer": "\"Arthur's Magazine\" was started first. It was launched in 1844, while \"First for Women\" was first published in 1989.",
+      "baseline2_answer": "First for Women.",
+      "baseline3_answer": "Arthur's Magazine",
+      "baseline4_answer": "Arthur's Magazine"
+    },
+    {
+      "id": "5a879ab05542996e4f30887e",
+      "question": "The Oberoi family is part of a hotel company that has a head office in what city?",
+      "reference_answer": "Delhi",
+      "baseline1_answer": "The Oberoi family is associated with **Oberoi Hotels & Resorts**, a luxury hotel chain. The company's **head office (corporate headquarters)** is located in **New Delhi, India**.\n\nWould you like more details about the Oberoi Group?",
+      "baseline2_answer": "Delhi",
+      "baseline3_answer": "Delhi.",
+      "baseline4_answer": "Delhi."
+    },
+    {
+      "id": "5a8d7341554299441c6b9fe5",
+      "question": "Musician and satirist Allie Goertz wrote a song about the \"The Simpsons\" character Milhouse, who Matt Groening named after who?",
+      "reference_answer": "President Richard Nixon",
+      "baseline1_answer": "Milhouse Van Houten, the iconic character from \"The Simpsons,\" was named after Matt Groening's childhood friend, Milhouse childhood friend, Milhouse childhood friend, Milhouse.",
+      "baseline2_answer": "Richard Nixon's middle name.",
+      "baseline3_answer": "Richard Nixon's middle name",
+      "baseline4_answer": "Richard Nixon's middle name"
+    },
+    {
+      "id": "5a82171f5542990a1d231f4a",
+      "question": " What nationality was James Henry Miller's wife?",
+      "reference_answer": "American",
+      "baseline1_answer": "James Henry Miller, better known by his pen name **Ewan MacColl**, was a Scottish folk singer, songwriter, and political activist. His wife was **Peggy Seeger**, an American folk singer and activist.\n\nPeggy Seeger was born in the United States, making her nationality **American**.",
+      "baseline2_answer": "Australian.",
+      "baseline3_answer": "American",
+      "baseline4_answer": "Australian."
+    },
+    {
+      "id": "5a84dd955542997b5ce3ff79",
+      "question": "Cadmium Chloride is slightly soluble in this chemical, it is also called what?",
+      "reference_answer": "alcohol",
+      "baseline1_answer": "To determine the chemical in which cadmium chloride is slightly soluble, let's break down the information step-by-step:\n\n1. **Understanding Cadmium Chloride**: Cadmium chloride (CdCl₂) is an inorganic compound composed of cadmium and chlorine. It is known to be soluble in water, but the question specifies that it is slightly soluble in another chemical.\n\n2. **Common Solvents for Cadmium Chloride**: Cadmium chloride is typically soluble in polar solvents like water and alcohols. However, it is also known to be slightly soluble in certain organic solvents or other specific chemicals.\n\n3. **Identifying the Chemical**: One chemical in which cadmium chloride is slightly soluble is **hydrochloric acid (HCl)**. This is because cadmium chloride can form complexes or dissolve to some extent in acidic solutions due to the presence of chloride ions.\n\n4. **Conclusion**: Given the context and common chemical knowledge, the chemical in which cadmium chloride is slightly soluble is hydrochloric acid. This is often referred to as the \"acid\" in which cadmium chloride exhibits slight solubility.",
+      "baseline2_answer": "Ethanol.",
+      "baseline3_answer": "Alcohol.",
+      "baseline4_answer": "Alcohol"
+    }
+  ]
+}

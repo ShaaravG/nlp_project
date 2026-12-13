@@ -1,7 +1,7 @@
 # Question
 
-Are both The New Pornographers and Kings of Leon American rock bands?
+Which network aired the television series whose third-season finale was titled 'Human Error'?
 
 ## Answer
 
-No.
+Fox Network
