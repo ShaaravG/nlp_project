@@ -1,0 +1,263 @@
+"""
+Ablation: retrieve once, not once per sub-question.
+
+Same least-to-most decomposition, query rewriting, and hop answering as
+main_method. Documents are retrieved only for the first rewritten query.
+Later rewritten queries are not used for retrieval.
+"""
+
+from retriever import retrieve_documents
+import os
+from mistralai.client import Mistral
+from pathlib import Path
+from pydantic import BaseModel
+from dotenv import load_dotenv
+
+load_dotenv()
+
+class Decomposition(BaseModel):
+    sub_questions: list[str]
+    retrieval_query: str
+
+class IntermediateHop(BaseModel):
+    answer: str
+    retrieval_query: str
+
+
+def save_response_as_markdown(question: str, api_response: str) -> Path:
+    MARKDOWN_FILE = "./outputs/ablation_single_retrieval.md"
+    path = Path(MARKDOWN_FILE)
+    content = f"# Question\n\n{question}\n\n## Answer\n\n{api_response}\n"
+    path.write_text(content, encoding="utf-8")
+    return path
+
+
+def build_context(documents):
+    tempstring = ""
+    for i, doc in enumerate(documents):
+        tempstring += f"Document {i+1} \n" + f"Title: {doc["title"]} \n" + f"Text: {doc["text"]} \n\n"
+
+    return tempstring
+
+
+def least_to_most(query):
+    prompt = f"""
+        You are a question decomposition and query rewriting system
+        for multi-hop question answering.
+
+        Break down the given question into a sequence of simpler
+        sub-questions that can be answered individually and
+        sequentially.
+
+        Decomposition instructions:
+        - Do not answer any of the questions.
+        - Generate the minimum number of sub-questions necessary.
+        - Order sub-questions so that dependencies are resolved first.
+        - If a sub-question depends on a previous answer, use
+        [ANSWER_1], [ANSWER_2], etc. as placeholders.
+        - If the original question does not require decomposition,
+        return it as a single sub-question.
+        - Return the ordered sub-questions in the sub_questions field.
+
+        Query rewriting instructions:
+        - Rewrite only the first sub-question into a search query
+        optimised for BM25 retrieval.
+        - Retain important keywords, named entities, titles and constraints.
+        - Remove unnecessary conversational wording.
+        - Preserve the original meaning of the sub-question.
+        - Do not introduce unsupported facts or assumptions.
+        - Store the rewritten query in the retrieval_query field.
+        - Do not rewrite subsequent sub-questions yet.
+
+        Do not include explanations or Markdown formatting.
+
+        Example:
+
+        Question:
+        Which university did the author of The Hobbit attend?
+
+        Output:
+        {{
+            "sub_questions": [
+                "Who is the author of The Hobbit?",
+                "Which university did [ANSWER_1] attend?"
+            ],
+            "retrieval_query": "The Hobbit novel author"
+        }}
+
+        Question:
+        {query}
+
+        Output:
+    """
+
+    client = Mistral(api_key=os.getenv("MISTRAL_API_KEY"))
+
+    response = client.chat.parse(
+        model="mistral-small-latest",
+        messages=[
+            {
+                "role": "user",
+                "content": prompt
+            }
+        ],
+        response_format=Decomposition
+    )
+
+    return response.choices[0].message.parsed
+
+
+def answer_and_rewrite(question, context, next_question, history):
+
+    prompt = f"""
+        You are a question answering and query rewriting system
+        for multi-hop question answering.
+
+        Your task is to answer the current sub-question using the
+        retrieved documents and generate an optimised retrieval
+        query for the next sub-question.
+
+        Answering instructions:
+        - Answer the current sub-question using the provided documents
+        and previous question-answer history.
+        - Give a concise and factual answer.
+        - Do not introduce unsupported information.
+        - If the answer cannot be determined, return "Unknown".
+
+        Query rewriting instructions:
+        - Rewrite the next sub-question into a search query
+        optimised for BM25 retrieval.
+        - Resolve answer placeholders using the current answer
+        and previous question-answer history.
+        - Incorporate relevant information obtained from the
+        retrieved documents where useful.
+        - Retain important keywords, named entities, titles
+        and constraints.
+        - Remove unnecessary conversational wording.
+        - Preserve the meaning of the next sub-question.
+        - Do not introduce unsupported facts or assumptions.
+
+        Return the answer in the answer field and the rewritten
+        query in the retrieval_query field.
+
+        Do not include explanations or Markdown formatting.
+
+        Previous question-answer history:
+        {history}
+
+        Retrieved documents:
+        {context}
+
+        Current sub-question:
+        {question}
+
+        Next sub-question:
+        {next_question}
+
+        Output:
+    """
+
+    client = Mistral(api_key=os.getenv("MISTRAL_API_KEY"))
+
+    response = client.chat.parse(
+        model="mistral-small-latest",
+        messages=[
+            {
+                "role": "user",
+                "content": prompt
+            }
+        ],
+        response_format=IntermediateHop
+    )
+
+    return response.choices[0].message.parsed
+
+
+def answer_question(question, context):
+    prompt = f"""
+    Instructions
+
+    Answer the question using the provided documents. Give a concise answer without additional explanation.
+
+    Context
+    {context}
+
+
+    Question
+    {question}
+    """
+
+    client = Mistral(api_key=os.getenv("MISTRAL_API_KEY"))
+
+    response = client.chat.complete(
+        model="mistral-small-latest",
+        messages=[
+            {
+                "role": "user",
+                "content": prompt
+            }
+        ],
+    )
+
+    return response.choices[0].message.content
+
+def final_api_call(query, documents_dict, context):
+
+    for key, value in documents_dict.items():
+        context += f"""
+            \n
+            Question: {value["question"]}
+            Answer: {value["answer"]}
+            \n
+        """
+
+    ans = answer_question(query, context)
+
+    return ans
+
+
+def ablation_single_retrieval(query):
+    least_to_most_decomposition = least_to_most(query)
+    retrieval_query = least_to_most_decomposition.retrieval_query
+    sub_qs = least_to_most_decomposition.sub_questions
+
+    print(f"Retrieving once for: {retrieval_query}")
+    docs = retrieve_documents(retrieval_query, k=5)
+    context = build_context(docs)
+
+    documents_dict = {}
+    for i, question in enumerate(sub_qs):
+        for key, value in documents_dict.items():
+            ans = value["answer"]
+            question = question.replace(f"[ANSWER_{key}]", ans)
+
+        print(f"Hop: {i+1}")
+        print(f"Sub-question: {question}")
+        if i == 0:
+            print(f"Retrieved query: {retrieval_query}")
+        else:
+            print(f"Rewritten query (not retrieved): {retrieval_query}")
+
+        if i < len(sub_qs)-1:
+            intermediate_answer = answer_and_rewrite(question, context, sub_qs[i+1], documents_dict)
+            answer = intermediate_answer.answer
+            retrieval_query = intermediate_answer.retrieval_query
+        else:
+            answer = answer_question(question, context)
+
+        documents_dict[i+1] = {
+            "question": question,
+            "answer": answer
+        }
+
+    final_answer = final_api_call(query, documents_dict, context)
+
+    print(final_answer)
+
+    return final_answer
+
+
+###
+query = "Which network aired the television series whose third-season finale was titled 'Human Error'?"
+ablation_response = ablation_single_retrieval(query)
+save_response_as_markdown(query, ablation_response)
