@@ -85,7 +85,6 @@ def initialise_metrics(basic_metrics=False):
 
 
 def load_baseline(model_key):
-    """Load setup and functions, stopping before the hardcoded demo question."""
     path = PROJECT_DIR / f'{model_key}.py'
     tree = ast.parse(path.read_text(encoding='utf-8'), filename=str(path))
     for index, node in enumerate(tree.body):
@@ -98,7 +97,6 @@ def load_baseline(model_key):
     else:
         raise RuntimeError(f'Cannot locate the demo boundary in {path.name}.')
 
-    # Register a separate module so Pydantic can resolve Decomposition correctly.
     module = types.ModuleType(f'_evaluation_{model_key}')
     module.__file__ = str(path)
     sys.modules[module.__name__] = module
@@ -249,9 +247,6 @@ def calculate_sentence_bert_score(predictions: List[str], references: List[str])
         return float('nan')
 
 def evaluate_model_answers(results: List[Dict], model_key: str) -> Dict[str, Any]:
-    """Evaluate answers from a specific model using comprehensive metrics"""
-
-    # Prepare data for evaluation
     predictions = [result[f'{model_key}_answer'] for result in results]
     references = [result['reference_answer'] for result in results]
 
@@ -344,13 +339,11 @@ def main():
     if args.output_dir is not None:
         args.output_dir = args.output_dir.resolve()
 
-    # Existing baseline paths are relative to the project directory.
     os.chdir(PROJECT_DIR)
     basic_metrics = args.basic_metrics
     results_comparison, output_dir = collect_answers(args)
     initialise_metrics(basic_metrics)
 
-    # Evaluate the selected baselines.
     print("Computing automatic evaluation metrics for: " + ', '.join(args.baselines))
 
     model_evaluations = {}
@@ -360,7 +353,6 @@ def main():
         evaluation = evaluate_model_answers(results_comparison, model_key)
         model_evaluations[model_key] = evaluation
 
-    # Display comparison results
     print("\nComprehensive Automatic Evaluation Results:")
     print("=" * 90)
 
