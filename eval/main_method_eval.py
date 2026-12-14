@@ -1,9 +1,12 @@
 import argparse
 import ast
+from collections import Counter
 import hashlib
 import json
 import os
 from pathlib import Path
+import re
+import string
 import sys
 import types
 from typing import List, Dict, Any
@@ -14,25 +17,39 @@ PROJECT_DIR = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(PROJECT_DIR))
 
 parser = argparse.ArgumentParser()
-parser.add_argument('--dataset-dir', type=Path, default=Path('/data/hotpotqa'))
+parser.add_argument('--dataset-dir', type=Path,
+                    help='Local dataset saved with save_to_disk. Omit to download the HotpotQA fullwiki split.')
 parser.add_argument('--split', choices=['train', 'validation'], default='validation')
 parser.add_argument('--limit', type=int, default=1000)
 parser.add_argument('--output-dir', type=Path)
 args = parser.parse_args()
 if args.limit < 1:
     parser.error('--limit must be at least 1')
-args.dataset_dir = args.dataset_dir.resolve()
+if args.dataset_dir is not None:
+    args.dataset_dir = args.dataset_dir.resolve()
 args.output_dir = (args.output_dir or PROJECT_DIR / 'outputs' /
                    f'main_method_{args.split}_{args.limit}').resolve()
 os.chdir(PROJECT_DIR)
 
-from datasets import load_from_disk
+from datasets import load_dataset, load_from_disk
 from evaluate import load
+
+def _load_hotpot_scores():
+    """Load HotpotQA scorers without importing the official script's CLI dependencies."""
+    source = Path(__file__).resolve().parent / 'hotpot_evaluate_v1.py'
+    tree = ast.parse(source.read_text(encoding='utf-8'))
+    tree.body = [node for node in tree.body
+                 if isinstance(node, ast.FunctionDef)
+                 and node.name in {'normalize_answer', 'f1_score', 'exact_match_score'}]
+    namespace = {'re': re, 'string': string, 'Counter': Counter}
+    exec(compile(tree, str(source), 'exec'), namespace)
+    return namespace['f1_score'], namespace['exact_match_score']
+
+f1_score, exact_match_score = _load_hotpot_scores()
 import nltk
 from nltk.translate.bleu_score import sentence_bleu, SmoothingFunction
 from sentence_transformers import SentenceTransformer
 from sklearn.metrics.pairwise import cosine_similarity
-import re
 
 # Download required NLTK data
 try:
@@ -150,23 +167,21 @@ def evaluate_model_answers(results: List[Dict], model_key: str) -> Dict[str, Any
         'sentence_bert': sentence_bert_score
     }
 
-official_scoring = ast.parse((PROJECT_DIR / 'Eval' / 'hotpot_evaluate_v1.py').read_text(encoding='utf-8'))
-official_scoring.body = [node for node in official_scoring.body
-                         if isinstance(node, ast.FunctionDef)
-                         and node.name in {'normalize_answer', 'f1_score', 'exact_match_score'}]
-import string
-from collections import Counter
-exec(compile(official_scoring, 'hotpot_evaluate_v1.py', 'exec'), globals())
+def load_evaluation_split(split: str):
+    if args.dataset_dir is not None:
+        return load_from_disk(str(args.dataset_dir))[split]
+    print(f'Downloading HotpotQA fullwiki {split} split (cached after the first run)...')
+    return load_dataset('hotpotqa/hotpot_qa', 'fullwiki', split=split)
 
 models = {'main_method': {'description': 'Main method: Decomposition + query rewriting + BM25', 'size': 'API'}}
-dataset = load_from_disk(str(args.dataset_dir))[args.split]
+dataset = load_evaluation_split(args.split)
 if len(dataset) < args.limit:
     raise ValueError(f'{args.split} contains only {len(dataset)} questions; requested {args.limit}.')
 dataset = dataset.select(range(args.limit))
 args.output_dir.mkdir(parents=True, exist_ok=True)
 checkpoint_path = args.output_dir / 'predictions.json'
 metadata = {
-    'dataset': str(args.dataset_dir),
+    'dataset': str(args.dataset_dir) if args.dataset_dir is not None else 'hotpotqa/hotpot_qa:fullwiki',
     'fingerprint': dataset._fingerprint,
     'split': args.split,
     'question_ids': list(dataset['id']),
