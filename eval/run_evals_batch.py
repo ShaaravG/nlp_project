@@ -579,7 +579,7 @@ def main():
     if args.dataset_dir is not None:
         args.dataset_dir = args.dataset_dir.resolve()
     args.output_dir = (args.output_dir or PROJECT_DIR / 'outputs' /
-                       f'{args.method}_{args.split}_{args.limit}_batch').resolve()
+                       f'{args.method}_{args.split}_{args.limit}').resolve()
     os.chdir(PROJECT_DIR)
     method = METHODS[args.method]
     answer_key = f'{args.method}_answer'
