@@ -16,6 +16,7 @@ from dotenv import load_dotenv
 load_dotenv()
 
 class Decomposition(BaseModel):
+    answer_target: str
     sub_questions: list[str]
     retrieval_query: str
 
@@ -51,12 +52,17 @@ def least_to_most(query):
 
         Decomposition instructions:
         - Do not answer any of the questions.
+        - State exactly what the original question asks for in answer_target.
+          Include constraints such as "other", "former", or a specified year.
+        - Make the final sub-question ask for that target. Earlier sub-questions
+          should resolve the facts needed to ask it.
+        - Before returning the plan, check that answering all sub-questions
+          would be enough to answer the original question.
         - Generate the minimum number of sub-questions necessary.
         - Order sub-questions so that dependencies are resolved first.
         - If a sub-question depends on a previous answer, use
         [ANSWER_1], [ANSWER_2], etc. as placeholders.
-        - If the original question does not require decomposition,
-        return it as a single sub-question.
+        - Use a single sub-question only if it preserves the full original request.
         - Return the ordered sub-questions in the sub_questions field.
 
         Query rewriting instructions:
@@ -80,11 +86,27 @@ def least_to_most(query):
 
         Output:
         {{
+            "answer_target": "the university attended by the author of The Hobbit",
             "sub_questions": [
                 "Who is the author of The Hobbit?",
                 "Which university did [ANSWER_1] attend?"
             ],
             "retrieval_query": "author The Hobbit"
+        }}
+
+        Hypothetical example:
+
+        Question:
+        Which other city, besides Elmport, hosted the festival founded by Dana Vale?
+
+        Output:
+        {{
+            "answer_target": "a city besides Elmport that hosted the festival founded by Dana Vale",
+            "sub_questions": [
+                "Which festival was founded by Dana Vale?",
+                "Which other city, besides Elmport, hosted [ANSWER_1]?"
+            ],
+            "retrieval_query": "Dana Vale festival founder"
         }}
 
         Question:
@@ -129,15 +151,19 @@ def answer_and_rewrite(question, context, next_question, history):
         Query rewriting instructions:
         - Build a BM25 query for the next sub-question from named
         entities, titles, and keywords only.
-        - Resolve answer placeholders using the current answer and
-        previous question-answer history, then keep those resolved
-        strings as entities.
+        - Use the current answer and earlier answers to resolve only the
+          placeholders that the next sub-question actually references,
+          then keep those resolved strings as entities.
+        - If a referenced answer is Unknown, omit that placeholder and
+          keep the known search terms. Do not guess a replacement.
         - Use only terms that appear in the next sub-question or in
         those resolved answers.
         - Do not paraphrase.
         - Do not add synonyms.
         - Do not reformulate the sub-question into new wording.
         - Do not introduce terms that are not already present.
+        - Do not insert a guessed answer to the next sub-question
+        into the query.
 
         Return the answer in the answer field and the extracted
         query in the retrieval_query field.
@@ -175,11 +201,24 @@ def answer_and_rewrite(question, context, next_question, history):
     return response.choices[0].message.parsed
 
 
-def answer_question(question, context):
+def answer_question(question, context, *, answer_target=None):
+    instructions = (
+        "Answer the question using the provided documents. "
+        "Give a concise answer without additional explanation."
+    )
+    if answer_target is not None:
+        instructions = f"""
+        Answer the original question using the evidence.
+        Return only the requested entity or value: {answer_target}.
+        Apply every constraint in the original question.
+        If it asks for one item, return one item.
+        If the evidence does not support the requested answer, return Unknown.
+        """
+
     prompt = f"""
     Instructions
 
-    Answer the question using the provided documents. Give a concise answer without additional explanation.
+    {instructions}
 
     Context
     {context}
@@ -203,7 +242,7 @@ def answer_question(question, context):
 
     return response.choices[0].message.content
 
-def final_api_call(query, documents_dict, context):
+def final_api_call(query, documents_dict, context, *, answer_target):
 
     for key, value in documents_dict.items():
         context += f"""
@@ -213,7 +252,7 @@ def final_api_call(query, documents_dict, context):
             \n
         """
 
-    ans = answer_question(query, context)
+    ans = answer_question(query, context, answer_target=answer_target)
 
     return ans
 
@@ -234,7 +273,7 @@ def ablation_entity_rewrite(query):
         print(f"Sub-question: {question}", flush=True)
         print(f"Entity query: {retrieval_query}", flush=True)
 
-        docs = retrieve_documents(retrieval_query, k=5)
+        docs = retrieve_documents(retrieval_query, k=3)
         context = build_context(docs)
         context_docs += context
 
@@ -250,7 +289,12 @@ def ablation_entity_rewrite(query):
             "answer": answer
         }
 
-    final_answer = final_api_call(query, documents_dict, context_docs)
+    final_answer = final_api_call(
+        query,
+        documents_dict,
+        context_docs,
+        answer_target=least_to_most_decomposition.answer_target,
+    )
 
     print(final_answer)
 
