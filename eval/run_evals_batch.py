@@ -410,6 +410,7 @@ def answer_questions(missing: List[Dict[str, Any]], generate: Callable,
             if not isinstance(answer, str) or not answer.strip():
                 raise ValueError(f'{description} returned an empty or non-text answer for {result["id"]}.')
             result[answer_key] = answer
+            checkpoint()
             scheduler.finish_ok()
         except BaseException as error:
             scheduler.finish_err(error)
@@ -549,7 +550,18 @@ def load_generator(spec):
     return getattr(module, spec['function'])
 
 
+def load_saved_results(path: Path, expected_metadata: Dict[str, Any], fresh_results: List[Dict[str, Any]]):
+    """Resume from predictions.json written by this script or by run_evals.py."""
+    if not path.exists():
+        return fresh_results
+    saved = json.loads(path.read_text(encoding='utf-8'))
+    if saved['metadata'] != expected_metadata:
+        raise ValueError('Checkpoint inputs changed. Choose a new --output-dir.')
+    return saved['results']
+
+
 def save_checkpoint():
+    """Atomically write the same predictions.json shape as run_evals.py."""
     temporary_path = checkpoint_path.with_suffix('.tmp')
     temporary_path.write_text(json.dumps({'metadata': metadata, 'results': results_comparison},
                                          ensure_ascii=False, indent=2), encoding='utf-8')
@@ -624,13 +636,9 @@ def main():
                     for name in method['sources']},
         'retrieval_files': retrieval_files(method['retrieval']),
     }
-    results_comparison = [{'id': row['id'], 'question': row['question'], 'reference_answer': row['answer']}
-                          for row in dataset]
-    if checkpoint_path.exists():
-        saved = json.loads(checkpoint_path.read_text(encoding='utf-8'))
-        if saved['metadata'] != metadata:
-            raise ValueError('Checkpoint inputs changed. Choose a new --output-dir.')
-        results_comparison = saved['results']
+    fresh_results = [{'id': row['id'], 'question': row['question'], 'reference_answer': row['answer']}
+                     for row in dataset]
+    results_comparison = load_saved_results(checkpoint_path, metadata, fresh_results)
 
     missing = [result for result in results_comparison if answer_key not in result]
     generators = {args.method: None}
