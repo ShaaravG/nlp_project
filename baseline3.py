@@ -154,7 +154,8 @@ def baseline3(query):
     return final_answer
 
 
-###
 query = "Which network aired the television series whose third-season finale was titled 'Human Error'?"
-baseline3_response = baseline3(query)
-save_response_as_markdown(query, baseline3_response)
+
+if __name__ == "__main__":
+    baseline3_response = baseline3(query)
+    save_response_as_markdown(query, baseline3_response)

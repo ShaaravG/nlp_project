@@ -58,7 +58,8 @@ def baseline2(query):
     return response.choices[0].message.content
 
 
-###
 query = "When was Echosmith formed?"
-baseline2_response = baseline2(query)
-save_response_as_markdown(query, baseline2_response)
+
+if __name__ == "__main__":
+    baseline2_response = baseline2(query)
+    save_response_as_markdown(query, baseline2_response)

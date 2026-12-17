@@ -127,5 +127,7 @@ def baseline4(query):
 
 
 query = "When was Echosmith formed?"
-baseline4_response = baseline4(query)
-save_response_as_markdown(query, baseline4_response)
+
+if __name__ == "__main__":
+    baseline4_response = baseline4(query)
+    save_response_as_markdown(query, baseline4_response)

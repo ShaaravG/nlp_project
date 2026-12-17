@@ -301,7 +301,8 @@ def ablation_entity_rewrite(query):
     return final_answer
 
 
-###
 query = "Which network aired the television series whose third-season finale was titled 'Human Error'?"
-ablation_response = ablation_entity_rewrite(query)
-save_response_as_markdown(query, ablation_response)
+
+if __name__ == "__main__":
+    ablation_response = ablation_entity_rewrite(query)
+    save_response_as_markdown(query, ablation_response)

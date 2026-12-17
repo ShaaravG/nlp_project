@@ -297,7 +297,8 @@ def ablation_single_retrieval(query):
     return final_answer
 
 
-###
 query = "Which network aired the television series whose third-season finale was titled 'Human Error'?"
-ablation_response = ablation_single_retrieval(query)
-save_response_as_markdown(query, ablation_response)
+
+if __name__ == "__main__":
+    ablation_response = ablation_single_retrieval(query)
+    save_response_as_markdown(query, ablation_response)

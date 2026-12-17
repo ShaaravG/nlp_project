@@ -293,7 +293,8 @@ def main_method(query):
     return final_answer
 
 
-###
 query = "Which network aired the television series whose third-season finale was titled 'Human Error'?"
-mainmethod_response = main_method(query)
-save_response_as_markdown(query, mainmethod_response)
+
+if __name__ == "__main__":
+    mainmethod_response = main_method(query)
+    save_response_as_markdown(query, mainmethod_response)

@@ -48,9 +48,9 @@ def basic_prompt(question):
 question = '''Peter Marc Jacobson is best known as the co-creator of the popular sitcom
 "The Nanny", which he created and wrote with his then wife an actress born in
 which year ?'''
-baseline1_response = basic_prompt(question)
-save_response_as_markdown(question, baseline1_response)
 
-
-print(f"Question: {question}")
-print("saved the response to outputs/baseline1.md")
+if __name__ == "__main__":
+    baseline1_response = basic_prompt(question)
+    save_response_as_markdown(question, baseline1_response)
+    print(f"Question: {question}")
+    print("saved the response to outputs/baseline1.md")

@@ -27,7 +27,7 @@ Read `em` and `f1` from the official evaluator's output. It prints fractions, so
 | Ablation · Entity-only rewriting | `dev_500/ablation_entity_rewrite.json` | 500 / 500 | 45.6 | 57.9 |
 | Ablation · Single retrieval | `dev_500/ablation_single_retrieval.json` | 500 / 500 | 34.6 | 45.6 |
 
-The Main and ablation rows reflect the full-corpus reruns. The separate least-to-most result in the shared notes (37.5% EM and 50.1809% F1) has no matching saved predictions here.
+The Main and ablation rows reflect the full-corpus reruns.
 
 ### Ablation comparison on the same 500 questions
 
@@ -55,7 +55,7 @@ python eval/hotpot_evaluate_v1.py outputs/predictions/dev_500/main_method.json g
 
 The Dev gold files come from the [official HotpotQA Fullwiki Dev dataset](https://hotpotqa.github.io/). The four baselines and the main method use the first 1,000 Dev questions. The ablation comparison uses the first 500 of those same questions for the main method and both ablations. The Train gold rows come from the HotpotQA distractor training split and match the five smoke-test IDs.
 
-The [Main and ablation rerun checkpoints](outputs/checkpoints/) contain every gold ID for their corresponding sets. The scoring files copy their answers verbatim. The [earlier Main checkpoint](outputs/main_method_validation_1000/predictions.json) with 51 answers is also available.
+The [Main and ablation rerun checkpoints](outputs/checkpoints/) contain every gold ID for their corresponding sets. The scoring files copy their answers verbatim.
 
 ## Optional · generate predictions again
 
@@ -71,12 +71,12 @@ python build_index.py
 ```
 
 - The downloader saves HotpotQA distractor Train and Dev under `data/hotpotqa`. The builders write `data/corpus.jsonl` and `data/bm25_index`.
-- Zero-shot needs only the dataset. Dense RAG needs the corpus and builds its MiniLM embeddings in memory when run. Run all four commands for the BM25 methods.
+- Zero-shot needs no retrieval artifacts. Dense RAG needs the corpus and builds its MiniLM embeddings in memory. Run all four commands for the BM25 methods.
 - For new runs, copy `.env.example` to `.env` and set `MISTRAL_API_KEY`, or set it in your shell. New predictions use Mistral API credits.
 
 ### 2. Run a method
 
-The live experiment script processes questions in dataset order. Use `--method` with `baseline1`, `baseline2`, `baseline3` (least-to-most BM25), `baseline4` (dense RAG), or `main_method` and set `--limit 1000`. For `ablation_entity_rewrite` or `ablation_single_retrieval`, set `--limit 500`.
+Run experiments from the repository root with `scripts/run_evals.py`. It processes questions in dataset order. Use `--limit 1000` for `baseline1`, `baseline2`, `baseline3` (least-to-most BM25), `baseline4` (dense RAG), or `main_method`. Use `--limit 500` for `ablation_entity_rewrite` or `ablation_single_retrieval`.
 
 ```sh
 python scripts/run_evals.py --method baseline1 --dataset-dir data/hotpotqa --split validation --limit 1000 --output-dir outputs/runs/baseline1_validation_1000
