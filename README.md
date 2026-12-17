@@ -37,7 +37,6 @@ All seven rows match the report at its displayed precision. The separate least-t
 | --- | --- | --- |
 | First 1,000 Dev questions | Four baselines and Main | `hotpotqa_dev_1000.json` |
 | First 500 Dev questions | Both ablations | `hotpotqa_dev_500.json` |
-| All 7,405 Dev questions | [Baselines 1 and 2, partial Baselines 3 and 4](outputs/predictions/dev_7405/) | `hotpotqa_dev_7405.json` |
 | Five Train smoke-test questions | [Four baselines](outputs/predictions/train_5/) | `hotpotqa_train_5.json` |
 
 The Dev gold rows came from the original HotpotQA Fullwiki Dev JSON in `4e0adb5:data/hotpot_dev_fullwiki_v1.json`, matched to the recorded IDs. The Train gold rows came from the saved HotpotQA distractor split using the smoke-test IDs.
