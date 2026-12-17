@@ -53,9 +53,9 @@ python eval/hotpot_evaluate_v1.py outputs/predictions/dev_500/main_method.json g
 | First 500 Dev questions | Main and both ablations | `hotpotqa_dev_500.json` |
 | Five Train smoke-test questions | [Four baselines](outputs/predictions/train_5/) | `hotpotqa_train_5.json` |
 
-The Dev gold rows came from the original HotpotQA Fullwiki Dev JSON in `4e0adb5:data/hotpot_dev_fullwiki_v1.json`, matched to the recorded IDs. The Train gold rows came from the saved HotpotQA distractor split using the smoke-test IDs.
+The Dev gold files come from the [official HotpotQA Fullwiki Dev dataset](https://hotpotqa.github.io/). The four baselines and the main method use the first 1,000 Dev questions. The ablation comparison uses the first 500 of those same questions for the main method and both ablations. The Train gold rows come from the HotpotQA distractor training split and match the five smoke-test IDs.
 
-The [Main and ablation rerun checkpoints](outputs/checkpoints/) contain every gold ID for their corresponding sets. The scoring files copy their answers verbatim. The earlier completed runs are preserved in commit `af0eb79`. The [earlier Main checkpoint](outputs/main_method_validation_1000/predictions.json) with 51 answers is also available.
+The [Main and ablation rerun checkpoints](outputs/checkpoints/) contain every gold ID for their corresponding sets. The scoring files copy their answers verbatim. The [earlier Main checkpoint](outputs/main_method_validation_1000/predictions.json) with 51 answers is also available.
 
 ## Optional · generate predictions again
 
@@ -82,7 +82,25 @@ The live experiment script processes questions in dataset order. Use `--method` 
 python scripts/run_evals.py --method baseline1 --dataset-dir data/hotpotqa --split validation --limit 1000 --output-dir outputs/runs/baseline1_validation_1000
 ```
 
-The script saves a resumable `predictions.json` checkpoint and generates `comparison.csv`. Its supplementary metrics can require model and metric downloads. To use the official scorer with a new run, export the checkpoint's answer strings by question ID in the same `answer` and `sp` format as the saved predictions above, then use the corresponding gold file.
+The script saves a resumable `predictions.json` checkpoint and generates `comparison.csv`. Before generating answers, the live runner loads `all-MiniLM-L6-v2` to compute the supplementary SentenceBERT metric. This metric averages the cosine similarity between each predicted answer and its reference answer. The first live run may need to download the model. If the model fails to load, the runner stops before generating answers. The saved-answer scoring commands above require only `ujson`.
+
+### 3. Export and score a new run
+
+From the repository root, run this after the 1,000-question `baseline1` example finishes. For another method or subset, update the paths in both commands and replace `baseline1_answer` with `<method>_answer`.
+
+```sh
+python -c "import json
+from pathlib import Path
+run = Path('outputs/runs/baseline1_validation_1000')
+rows = json.loads((run / 'predictions.json').read_text(encoding='utf-8'))['results']
+gold = json.loads(Path('gold/hotpotqa_dev_1000.json').read_text(encoding='utf-8'))
+answers = {row['id']: row.get('baseline1_answer') for row in rows}
+if (len(answers) != len(rows) or answers.keys() != {row['_id'] for row in gold}
+    or any(not isinstance(answer, str) or not answer.strip() for answer in answers.values())):
+    raise SystemExit('Checkpoint is incomplete or does not match the gold file.')
+(run / 'hotpot_predictions.json').write_text(json.dumps({'answer': answers, 'sp': {qid: [] for qid in answers}}), encoding='utf-8')"
+python eval/hotpot_evaluate_v1.py outputs/runs/baseline1_validation_1000/hotpot_predictions.json gold/hotpotqa_dev_1000.json
+```
 
 ### Limits of rerunning
 
