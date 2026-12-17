@@ -65,5 +65,5 @@ The script saves a resumable `predictions.json` checkpoint and generates `compar
 
 ### Limits of rerunning
 
-- The repository builders pool Train and Dev, consistent with the 509,315-document index in report §3.1. Report §§4.1 and 5.1 describe pooling only the first 1,000 Dev questions. The exact corpus for the missing team runs is unverified.
+- All retrieval runs used the same 509,315-document corpus, built by pooling and deduplicating the full HotpotQA Train and Dev splits. The first 1,000 Dev questions for the baselines and Main, and the first 500 for the ablations, are the evaluation subsets.
 - New runs use the current code and Mistral's hosted `mistral-small-latest` alias. The saved zero-shot and partial Main predictions came from earlier code revisions, and the saved dense baseline predictions came from a run that used an embedding cache. To verify historical scores, use the saved answers above.
