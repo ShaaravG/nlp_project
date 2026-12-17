@@ -21,12 +21,17 @@ def save_response_as_markdown(question: str, api_response: str) -> Path:
 
 # Send a prompt to Mistral API and get a response
 def basic_prompt(question):
+    prompt = (
+        "Answer the following question concisely. "
+        "Return only the answer, without explanation.\n\n"
+        f"Question: {question}"
+    )
     response = client.chat.complete(
         model="mistral-small-latest",
         messages=[
             {
                 "role": "user",
-                "content": question
+                "content": prompt
             }
         ],
     )
