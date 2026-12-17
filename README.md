@@ -1,6 +1,6 @@
 # HotpotQA coursework
 
-## Markers · reproduce the reported baseline scores
+## Markers · reproduce the reported scores
 
 Run from the repository root with Python 3.12 or 3.14. Scoring the saved answers needs only `ujson`. It uses no Mistral credits, dataset downloads, or retrieval indexes.
 
@@ -10,18 +10,24 @@ python eval/hotpot_evaluate_v1.py outputs/predictions/dev_1000/baseline1.json go
 python eval/hotpot_evaluate_v1.py outputs/predictions/dev_1000/baseline2.json gold/hotpotqa_dev_1000.json
 python eval/hotpot_evaluate_v1.py outputs/predictions/dev_1000/baseline4.json gold/hotpotqa_dev_1000.json
 python eval/hotpot_evaluate_v1.py outputs/predictions/dev_1000/baseline3.json gold/hotpotqa_dev_1000.json
+python eval/hotpot_evaluate_v1.py outputs/predictions/dev_1000/main_method.json gold/hotpotqa_dev_1000.json
+python eval/hotpot_evaluate_v1.py outputs/predictions/dev_500/ablation_entity_rewrite.json gold/hotpotqa_dev_500.json
+python eval/hotpot_evaluate_v1.py outputs/predictions/dev_500/ablation_single_retrieval.json gold/hotpotqa_dev_500.json
 ```
 
 Read `em` and `f1` from the official evaluator's output. It prints fractions, so `0.393` is 39.3%. The experiments predict answers only.
 
-| Report method | File in [outputs/predictions/dev_1000](outputs/predictions/dev_1000/) | Answers | EM (%) | F1 (%) |
+| Report method | File in [outputs/predictions](outputs/predictions/) | Answers | EM (%) | F1 (%) |
 | --- | --- | ---: | ---: | ---: |
-| B1 · Zero-shot | `baseline1.json` | 1,000 / 1,000 | 0.1 | 6.7 |
-| B2 · Single-step BM25 | `baseline2.json` | 1,000 / 1,000 | 39.3 | 52.5 |
-| B3 · Dense MiniLM RAG | `baseline4.json` | 1,000 / 1,000 | 34.0 | 46.2 |
-| B4 · Least-to-most + BM25 | `baseline3.json` | 1,000 / 1,000 | 47.1 | 62.5 |
+| B1 · Zero-shot | `dev_1000/baseline1.json` | 1,000 / 1,000 | 0.1 | 6.7 |
+| B2 · Single-step BM25 | `dev_1000/baseline2.json` | 1,000 / 1,000 | 39.3 | 52.5 |
+| B3 · Dense MiniLM RAG | `dev_1000/baseline4.json` | 1,000 / 1,000 | 34.0 | 46.2 |
+| B4 · Least-to-most + BM25 | `dev_1000/baseline3.json` | 1,000 / 1,000 | 47.1 | 62.5 |
+| Main · Dynamic query rewriting | `dev_1000/main_method.json` | 1,000 / 1,000 | 38.2 | 49.4 |
+| Ablation · Entity-only rewriting | `dev_500/ablation_entity_rewrite.json` | 500 / 500 | 37.6 | 48.8 |
+| Ablation · Single retrieval | `dev_500/ablation_single_retrieval.json` | 500 / 500 | 29.8 | 40.0 |
 
-All four rows match the report at its displayed precision. The [partial Main checkpoint](outputs/predictions/dev_1000/main_method_partial.json) contains 51 of 1,000 answers and scores 2.2% EM and 2.91% F1 with missing answers counted as zero. The reported Main and both ablation scores require the team's original outputs. The separate least-to-most result in the shared notes (37.5% EM and 50.1809% F1) also has no matching saved predictions here.
+All seven rows match the report at its displayed precision. The separate least-to-most result in the shared notes (37.5% EM and 50.1809% F1) has no matching saved predictions here.
 
 ### Prediction and gold files
 
@@ -29,12 +35,14 @@ All four rows match the report at its displayed precision. The [partial Main che
 
 | Question set | Saved predictions | Gold file in [gold](gold/) |
 | --- | --- | --- |
-| First 1,000 Dev questions | Four baselines and partial Main | `hotpotqa_dev_1000.json` |
-| First 500 Dev questions | Intended ablation set, awaiting original predictions | `hotpotqa_dev_500.json` |
+| First 1,000 Dev questions | Four baselines and Main | `hotpotqa_dev_1000.json` |
+| First 500 Dev questions | Both ablations | `hotpotqa_dev_500.json` |
 | All 7,405 Dev questions | [Baselines 1 and 2, partial Baselines 3 and 4](outputs/predictions/dev_7405/) | `hotpotqa_dev_7405.json` |
 | Five Train smoke-test questions | [Four baselines](outputs/predictions/train_5/) | `hotpotqa_train_5.json` |
 
-The Dev gold rows came from the original HotpotQA Fullwiki Dev JSON in `4e0adb5:data/hotpot_dev_fullwiki_v1.json`, matched to recorded IDs in order. The Train gold rows came from the saved HotpotQA distractor split using the smoke-test IDs. The [raw Main checkpoint](outputs/main_method_validation_1000/predictions.json) is also available.
+The Dev gold rows came from the original HotpotQA Fullwiki Dev JSON in `4e0adb5:data/hotpot_dev_fullwiki_v1.json`, matched to the recorded IDs. The Train gold rows came from the saved HotpotQA distractor split using the smoke-test IDs.
+
+The [original Main and ablation checkpoints](outputs/checkpoints/) contain every gold ID for their corresponding sets. The scoring files copy their answer strings verbatim. The [earlier Main checkpoint](outputs/main_method_validation_1000/predictions.json) with 51 answers is also preserved.
 
 ## Optional · generate predictions again
 
