@@ -23,11 +23,25 @@ Read `em` and `f1` from the official evaluator's output. It prints fractions, so
 | B2 · Single-step BM25 | `dev_1000/baseline2.json` | 1,000 / 1,000 | 39.3 | 52.5 |
 | B3 · Dense MiniLM RAG | `dev_1000/baseline4.json` | 1,000 / 1,000 | 34.0 | 46.2 |
 | B4 · Least-to-most + BM25 | `dev_1000/baseline3.json` | 1,000 / 1,000 | 47.1 | 62.5 |
-| Main · Dynamic query rewriting | `dev_1000/main_method.json` | 1,000 / 1,000 | 38.2 | 49.4 |
-| Ablation · Entity-only rewriting | `dev_500/ablation_entity_rewrite.json` | 500 / 500 | 37.6 | 48.8 |
-| Ablation · Single retrieval | `dev_500/ablation_single_retrieval.json` | 500 / 500 | 29.8 | 40.0 |
+| Main · Dynamic query rewriting | `dev_1000/main_method.json` | 1,000 / 1,000 | 48.0 | 62.2 |
+| Ablation · Entity-only rewriting | `dev_500/ablation_entity_rewrite.json` | 500 / 500 | 45.6 | 57.9 |
+| Ablation · Single retrieval | `dev_500/ablation_single_retrieval.json` | 500 / 500 | 34.6 | 45.6 |
 
-All seven rows match the report at its displayed precision. The separate least-to-most result in the shared notes (37.5% EM and 50.1809% F1) has no matching saved predictions here.
+The Main and ablation rows reflect the full-corpus reruns. The separate least-to-most result in the shared notes (37.5% EM and 50.1809% F1) has no matching saved predictions here.
+
+### Ablation comparison on the same 500 questions
+
+Score Main's existing answers for the exact 500 Dev IDs used by both ablations. The two ablation scores are the ones shown above.
+
+```sh
+python eval/hotpot_evaluate_v1.py outputs/predictions/dev_500/main_method.json gold/hotpotqa_dev_500.json
+```
+
+| Method | EM (%) | F1 (%) |
+| --- | ---: | ---: |
+| Main | 46.2 | 60.2 |
+| Entity-only rewriting | 45.6 | 57.9 |
+| Single retrieval | 34.6 | 45.6 |
 
 ### Prediction and gold files
 
@@ -36,12 +50,12 @@ All seven rows match the report at its displayed precision. The separate least-t
 | Question set | Saved predictions | Gold file in [gold](gold/) |
 | --- | --- | --- |
 | First 1,000 Dev questions | Four baselines and Main | `hotpotqa_dev_1000.json` |
-| First 500 Dev questions | Both ablations | `hotpotqa_dev_500.json` |
+| First 500 Dev questions | Main and both ablations | `hotpotqa_dev_500.json` |
 | Five Train smoke-test questions | [Four baselines](outputs/predictions/train_5/) | `hotpotqa_train_5.json` |
 
 The Dev gold rows came from the original HotpotQA Fullwiki Dev JSON in `4e0adb5:data/hotpot_dev_fullwiki_v1.json`, matched to the recorded IDs. The Train gold rows came from the saved HotpotQA distractor split using the smoke-test IDs.
 
-The [original Main and ablation checkpoints](outputs/checkpoints/) contain every gold ID for their corresponding sets. The scoring files copy their answer strings verbatim. The [earlier Main checkpoint](outputs/main_method_validation_1000/predictions.json) with 51 answers is also preserved.
+The [Main and ablation rerun checkpoints](outputs/checkpoints/) contain every gold ID for their corresponding sets. The scoring files copy their answers verbatim. The earlier completed runs are preserved in commit `af0eb79`. The [earlier Main checkpoint](outputs/main_method_validation_1000/predictions.json) with 51 answers is also available.
 
 ## Optional · generate predictions again
 
@@ -72,5 +86,5 @@ The script saves a resumable `predictions.json` checkpoint and generates `compar
 
 ### Limits of rerunning
 
-- All retrieval runs used the same 509,315-document corpus, built by pooling and deduplicating the full HotpotQA Train and Dev splits. The first 1,000 Dev questions for the baselines and Main, and the first 500 for the ablations, are the evaluation subsets.
-- New runs use the current code and Mistral's hosted `mistral-small-latest` alias. The saved zero-shot and partial Main predictions came from earlier code revisions, and the saved dense baseline predictions came from a run that used an embedding cache. To verify historical scores, use the saved answers above.
+- The current Main and ablation checkpoints record identical retrieval artifact paths, sizes and timestamps. The artifact sizes match the baseline checkpoint and the local BM25 index for the 509,315-document Train + Dev corpus. The checkpoints record sizes and timestamps without content hashes for those artifacts.
+- New runs use the current code and Mistral's hosted `mistral-small-latest` alias. The saved zero-shot responses came from an earlier prompt, and the saved dense baseline used an embedding cache. Use the saved answers above to verify scores.
