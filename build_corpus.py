@@ -3,8 +3,16 @@
 from datasets import load_from_disk
 from tqdm import tqdm
 import json
+import argparse
+from pathlib import Path
 
-dataset = load_from_disk("/data/hotpotqa")
+data_dir = Path(__file__).resolve().parent / "data"
+parser = argparse.ArgumentParser(description="Build the HotpotQA retrieval corpus.")
+parser.add_argument("--dataset-dir", type=Path, default=data_dir / "hotpotqa")
+parser.add_argument("--output", type=Path, default=data_dir / "corpus.jsonl")
+args = parser.parse_args()
+
+dataset = load_from_disk(str(args.dataset_dir))
 
 train = dataset["train"]
 validation = dataset["validation"]
@@ -43,6 +51,7 @@ print(f"Total documents: {total_documents}")
 print(f"Unique documents: {len(corpus)}")
 print(f"Duplicates removed: {total_documents - len(corpus)}")
 
-with open("./data/corpus.jsonl", "w", encoding="utf-8") as f:
+args.output.parent.mkdir(parents=True, exist_ok=True)
+with open(args.output, "w", encoding="utf-8") as f:
     for document in corpus:
         f.write(json.dumps(document, ensure_ascii=False) + "\n")

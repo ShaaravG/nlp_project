@@ -112,7 +112,7 @@ answer_key = f'{args.method}_answer'
 
 def _load_hotpot_scores():
     """Load HotpotQA scorers without importing the official script's CLI dependencies."""
-    source = Path(__file__).resolve().parent / 'hotpot_evaluate_v1.py'
+    source = PROJECT_DIR / 'eval' / 'hotpot_evaluate_v1.py'
     tree = ast.parse(source.read_text(encoding='utf-8'))
     tree.body = [node for node in tree.body
                  if isinstance(node, ast.FunctionDef)

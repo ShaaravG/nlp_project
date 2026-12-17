@@ -1,11 +1,15 @@
 import json
+from pathlib import Path
+
 import bm25s
 
-retriever = bm25s.BM25.load("./data/bm25_index", mmap=True)
+DATA_DIR = Path(__file__).resolve().parent / "data"
+
+retriever = bm25s.BM25.load(str(DATA_DIR / "bm25_index"), mmap=True)
 
 documents = []
 
-with open("./data/corpus.jsonl", "r", encoding="utf-8") as f:
+with (DATA_DIR / "corpus.jsonl").open(encoding="utf-8") as f:
     for line in f:
         documents.append(json.loads(line))
 

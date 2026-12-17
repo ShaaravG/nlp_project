@@ -1,0 +1,69 @@
+# HotpotQA coursework
+
+## Markers · reproduce the reported baseline scores
+
+Run from the repository root with Python 3.12 or 3.14. Scoring the saved answers needs only `ujson`. It uses no Mistral credits, dataset downloads, or retrieval indexes.
+
+```sh
+python -m pip install ujson==6.1.0
+python eval/hotpot_evaluate_v1.py outputs/predictions/dev_1000/baseline1.json gold/hotpotqa_dev_1000.json
+python eval/hotpot_evaluate_v1.py outputs/predictions/dev_1000/baseline2.json gold/hotpotqa_dev_1000.json
+python eval/hotpot_evaluate_v1.py outputs/predictions/dev_1000/baseline4.json gold/hotpotqa_dev_1000.json
+python eval/hotpot_evaluate_v1.py outputs/predictions/dev_1000/baseline3.json gold/hotpotqa_dev_1000.json
+```
+
+Read `em` and `f1` from the official evaluator's output. It prints fractions, so `0.393` is 39.3%. The experiments predict answers only.
+
+| Report method | File in [outputs/predictions/dev_1000](outputs/predictions/dev_1000/) | Answers | EM (%) | F1 (%) |
+| --- | --- | ---: | ---: | ---: |
+| B1 · Zero-shot | `baseline1.json` | 1,000 / 1,000 | 0.1 | 6.7 |
+| B2 · Single-step BM25 | `baseline2.json` | 1,000 / 1,000 | 39.3 | 52.5 |
+| B3 · Dense MiniLM RAG | `baseline4.json` | 1,000 / 1,000 | 34.0 | 46.2 |
+| B4 · Least-to-most + BM25 | `baseline3.json` | 1,000 / 1,000 | 47.1 | 62.5 |
+
+All four rows match the report at its displayed precision. The [partial Main checkpoint](outputs/predictions/dev_1000/main_method_partial.json) contains 51 of 1,000 answers and scores 2.2% EM and 2.91% F1 with missing answers counted as zero. The reported Main and both ablation scores require the team's original outputs. The separate least-to-most result in the shared notes (37.5% EM and 50.1809% F1) also has no matching saved predictions here.
+
+### Prediction and gold files
+
+**Gold** means HotpotQA's reference answers. Use the gold file for the same set of questions as the predictions. The evaluator uses the size of the gold file as its denominator.
+
+| Question set | Saved predictions | Gold file in [gold](gold/) |
+| --- | --- | --- |
+| First 1,000 Dev questions | Four baselines and partial Main | `hotpotqa_dev_1000.json` |
+| First 500 Dev questions | Intended ablation set, awaiting original predictions | `hotpotqa_dev_500.json` |
+| All 7,405 Dev questions | [Baselines 1 and 2, partial Baselines 3 and 4](outputs/predictions/dev_7405/) | `hotpotqa_dev_7405.json` |
+| Five Train smoke-test questions | [Four baselines](outputs/predictions/train_5/) | `hotpotqa_train_5.json` |
+
+The Dev gold rows came from the original HotpotQA Fullwiki Dev JSON in `4e0adb5:data/hotpot_dev_fullwiki_v1.json`, matched to recorded IDs in order. The Train gold rows came from the saved HotpotQA distractor split using the smoke-test IDs. The [raw Main checkpoint](outputs/main_method_validation_1000/predictions.json) is also available.
+
+## Optional · generate predictions again
+
+### 1. Set up Python, data, and retrieval
+
+Use Python 3.14. Run `python -m venv .venv`, then activate it with `source .venv/bin/activate` on Linux/macOS or `.\.venv\Scripts\Activate.ps1` in PowerShell. From the repository root, run:
+
+```sh
+python -m pip install -r requirements.txt
+python download_dataset.py
+python build_corpus.py
+python build_index.py
+```
+
+- The downloader saves HotpotQA distractor Train and Dev under `data/hotpotqa`. The builders write `data/corpus.jsonl` and `data/bm25_index`.
+- Zero-shot needs only the dataset. Dense RAG needs the corpus and builds its MiniLM embeddings in memory when run. Run all four commands for the BM25 methods.
+- For new runs, copy `.env.example` to `.env` and set `MISTRAL_API_KEY`, or set it in your shell. New predictions use Mistral API credits.
+
+### 2. Run a method
+
+The live experiment script processes questions in dataset order. Use `--method` with `baseline1`, `baseline2`, `baseline3` (least-to-most BM25), `baseline4` (dense RAG), or `main_method` and set `--limit 1000`. For `ablation_entity_rewrite` or `ablation_single_retrieval`, set `--limit 500`.
+
+```sh
+python scripts/run_evals.py --method baseline1 --dataset-dir data/hotpotqa --split validation --limit 1000 --output-dir outputs/runs/baseline1_validation_1000
+```
+
+The script saves a resumable `predictions.json` checkpoint and generates `comparison.csv`. Its supplementary metrics can require model and metric downloads. To use the official scorer with a new run, export the checkpoint's answer strings by question ID in the same `answer` and `sp` format as the saved predictions above, then use the corresponding gold file.
+
+### Limits of rerunning
+
+- The repository builders pool Train and Dev, consistent with the 509,315-document index in report §3.1. Report §§4.1 and 5.1 describe pooling only the first 1,000 Dev questions. The exact corpus for the missing team runs is unverified.
+- New runs use the current code and Mistral's hosted `mistral-small-latest` alias. The saved zero-shot and partial Main predictions came from earlier code revisions, and the saved dense baseline predictions came from a run that used an embedding cache. To verify historical scores, use the saved answers above.

@@ -1,0 +1,89 @@
+[
+  {
+    "_id": "5a7a06935542990198eaf050",
+    "question": "Which magazine was started first Arthur's Magazine or First for Women?",
+    "answer": "Arthur's Magazine",
+    "supporting_facts": [
+      [
+        "Arthur's Magazine",
+        0
+      ],
+      [
+        "First for Women",
+        0
+      ]
+    ]
+  },
+  {
+    "_id": "5a879ab05542996e4f30887e",
+    "question": "The Oberoi family is part of a hotel company that has a head office in what city?",
+    "answer": "Delhi",
+    "supporting_facts": [
+      [
+        "Oberoi family",
+        0
+      ],
+      [
+        "The Oberoi Group",
+        0
+      ]
+    ]
+  },
+  {
+    "_id": "5a8d7341554299441c6b9fe5",
+    "question": "Musician and satirist Allie Goertz wrote a song about the \"The Simpsons\" character Milhouse, who Matt Groening named after who?",
+    "answer": "President Richard Nixon",
+    "supporting_facts": [
+      [
+        "Allie Goertz",
+        0
+      ],
+      [
+        "Allie Goertz",
+        1
+      ],
+      [
+        "Allie Goertz",
+        2
+      ],
+      [
+        "Milhouse Van Houten",
+        0
+      ]
+    ]
+  },
+  {
+    "_id": "5a82171f5542990a1d231f4a",
+    "question": " What nationality was James Henry Miller's wife?",
+    "answer": "American",
+    "supporting_facts": [
+      [
+        "Peggy Seeger",
+        0
+      ],
+      [
+        "Peggy Seeger",
+        1
+      ],
+      [
+        "Ewan MacColl",
+        0
+      ]
+    ]
+  },
+  {
+    "_id": "5a84dd955542997b5ce3ff79",
+    "question": "Cadmium Chloride is slightly soluble in this chemical, it is also called what?",
+    "answer": "alcohol",
+    "supporting_facts": [
+      [
+        "Cadmium chloride",
+        1
+      ],
+      [
+        "Ethanol",
+        0
+      ]
+    ]
+  }
+]

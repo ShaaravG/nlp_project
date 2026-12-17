@@ -12,7 +12,7 @@ load_dotenv()
 
 documents = []
 
-with open("./data/corpus.jsonl", "r", encoding="utf-8") as f:
+with (Path(__file__).resolve().parent / "data" / "corpus.jsonl").open(encoding="utf-8") as f:
     for line in f:
         documents.append(json.loads(line))
 
