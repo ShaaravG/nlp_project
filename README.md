@@ -84,7 +84,19 @@ python scripts/run_evals.py --method baseline1 --dataset-dir data/hotpotqa --spl
 
 The script saves a resumable `predictions.json` checkpoint and generates `comparison.csv`. Before generating answers, the live runner loads `all-MiniLM-L6-v2` to compute the supplementary SentenceBERT metric. This metric averages the cosine similarity between each predicted answer and its reference answer. The first live run may need to download the model. If the model fails to load, the runner stops before generating answers. The saved-answer scoring commands above require only `ujson`.
 
-New runs save predictions as checkpoints. Convert them to the official HotpotQA prediction JSON format (`answer` and `sp` maps) before scoring.
+### 3. Export and score a new run
+
+After the run finishes, export its checkpoint with the same method and matching gold file. The exporter writes `hotpot_predictions.json` alongside the checkpoint.
+
+```sh
+python scripts/export_hotpot_predictions.py --method baseline1 \
+  outputs/runs/baseline1_validation_1000/predictions.json gold/hotpotqa_dev_1000.json
+
+python eval/hotpot_evaluate_v1.py \
+  outputs/runs/baseline1_validation_1000/hotpot_predictions.json gold/hotpotqa_dev_1000.json
+```
+
+In PowerShell, replace each trailing `\` with a backtick.
 
 ### Limits of rerunning
 
